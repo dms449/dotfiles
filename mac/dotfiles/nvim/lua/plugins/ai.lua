@@ -108,10 +108,105 @@ return {
       vim.keymap.set({ "n", "t" }, "<C-.>", function() require("snacks.terminal").toggle("opencode", term_opts) end,
         { desc = "Toggle opencode" })
 
-      -- Trailing "..." opens the range in `ask()` prefilled instead of submitting (see `:h opencode.nvim` / plugin README)
-      vim.keymap.set({ "n", "x" }, "go", function() return require("opencode").operator("@this ...") end,
-        { desc = "Add range to opencode", expr = true })
-      vim.keymap.set("n", "goo", function() return require("opencode").operator("@this ...") .. "_" end,
+      -- v1-style append for `go`: OpenCode v2 removed the `/tui/*` API the plugin used to append to the
+      -- TUI prompt without submitting (see opencode.nvim#322), so we type the rendered range mention into
+      -- the opencode TUI's tmux pane with `tmux send-keys -l` instead. Falls back to the plugin's prefilled
+      -- `ask()` input (trailing "..." convention) when no opencode TUI pane is found.
+
+      ---Find the opencode TUI pane in tmux, preferring the one whose path shares the most with Neovim's cwd.
+      ---@return string? pane_id
+      local function find_opencode_pane()
+        if vim.env.TMUX == nil then return nil end
+        local ok, output =
+          pcall(vim.fn.system, { "tmux", "list-panes", "-a", "-F", "#{pane_current_command}|#{pane_id}|#{pane_current_path}" })
+        if not ok or vim.v.shell_error ~= 0 or type(output) ~= "string" then return nil end
+
+        local nvim_cwd = vim.fn.getcwd()
+        local function score(path)
+          local pane_segments, cwd_segments = {}, {}
+          for seg in path:gmatch("[^/]+") do table.insert(pane_segments, seg) end
+          for seg in nvim_cwd:gmatch("[^/]+") do table.insert(cwd_segments, seg) end
+          local n = 0
+          for i = 1, math.min(#pane_segments, #cwd_segments) do
+            if pane_segments[i] == cwd_segments[i] then n = n + 1 else break end
+          end
+          return n
+        end
+
+        local panes = {}
+        for line in output:gmatch("[^\r\n]+") do
+          local cmd, pane, path = line:match("^([^|]+)|([^|]+)|(.*)$")
+          if cmd == "opencode" and pane then
+            table.insert(panes, { id = pane, score = score(path) })
+          end
+        end
+
+        if #panes == 0 then return nil end
+        if #panes == 1 then return panes[1].id end
+        table.sort(panes, function(a, b) return a.score > b.score end)
+        -- Ambiguous tie (e.g. two opencode panes in the same worktree): don't guess
+        if panes[1].score == panes[2].score then return nil end
+        return panes[1].id
+      end
+
+      ---Type `text` into the opencode TUI pane without submitting.
+      ---@param pane string
+      ---@param text string
+      ---@return boolean success
+      local function tmux_append(pane, text)
+        -- Newlines sent as terminal input would submit the draft prompt
+        text = text:gsub("[\r\n]+", " ") .. " "
+        local ok = pcall(vim.fn.system, { "tmux", "send-keys", "-t", pane, "-l", text })
+        return ok and vim.v.shell_error == 0
+      end
+
+      function _G.opencode_append_operator(kind) ---@param kind "char" | "line" | "block"
+        local start_pos = vim.api.nvim_buf_get_mark(0, "[")
+        local end_pos = vim.api.nvim_buf_get_mark(0, "]")
+        if start_pos[1] > end_pos[1] or (start_pos[1] == end_pos[1] and start_pos[2] > end_pos[2]) then
+          start_pos, end_pos = end_pos, start_pos
+        end
+        local range = {
+          from = { start_pos[1], start_pos[2] },
+          to = { end_pos[1], end_pos[2] },
+          kind = kind,
+        }
+
+        -- Render the range mention with the plugin's context API (no server connection needed)
+        local text = require("opencode.context.builtins").this({
+          buf = vim.api.nvim_get_current_buf(),
+          cursor = vim.api.nvim_win_get_cursor(0),
+          range = range,
+          format = require("opencode.context").format,
+        })
+
+        if not text or text == "" then
+          vim.notify("No range context to append", vim.log.levels.WARN, { title = "opencode" })
+          return
+        end
+
+        local pane = find_opencode_pane()
+        if pane and tmux_append(pane, text) then return end
+
+        -- No opencode TUI pane found: open the range in the plugin's prefilled `ask()` input instead
+        require("opencode.server.discovery")
+          .get()
+          :next(function(server)
+            local context = require("opencode.context").new(server, range)
+            return require("opencode.api.prompt").prompt("@this ...", context)
+          end)
+          :catch(function(err)
+            if err then vim.notify(err, vim.log.levels.ERROR, { title = "opencode" }) end
+          end)
+      end
+
+      local function append_operator()
+        vim.o.operatorfunc = "v:lua.opencode_append_operator"
+        return "g@"
+      end
+
+      vim.keymap.set({ "n", "x" }, "go", append_operator, { desc = "Add range to opencode", expr = true })
+      vim.keymap.set("n", "goo", function() return append_operator() .. "_" end,
         { desc = "Add line to opencode", expr = true })
 
       -- You may want these if you use the opinionated `<C-a>` and `<C-x>` keymaps above — otherwise consider `<leader>o…` (and remove terminal mode from the `toggle` keymap)
