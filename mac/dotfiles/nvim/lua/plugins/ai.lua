@@ -53,7 +53,9 @@ return {
   },
   {
     "nickjvandyke/opencode.nvim",
-    version = "*", -- Latest stable release
+    -- Pinned to a `main` commit (2026-10-30); the latest stable release (v1.0.2) only supports OpenCode v1,
+    -- and `main` is unreleased, so pin a hash to keep `:Lazy update` from moving it.
+    commit = "4851ae503585dc5142ad66a98e8952a74e1f7b3a",
     dependencies = {
       {
         -- `snacks.nvim` integration is recommended, but optional
@@ -64,7 +66,14 @@ return {
           input = {}, -- Enhances `ask()`
           picker = {  -- Enhances `select()`
             actions = {
-              opencode_send = function(...) return require("opencode").snacks_picker_send(...) end,
+              opencode_send = function(picker)
+                local items = vim.tbl_map(function(item)
+                  return item.file
+                      and require("opencode").format({ path = item.file, from = item.pos, to = item.end_pos })
+                      or item.text
+                end, picker:selected({ fallback = true }))
+                require("opencode").prompt(table.concat(items, ", ") .. " ")
+              end,
             },
             win = {
               input = {
@@ -78,106 +87,32 @@ return {
       },
     },
     config = function()
+      -- OpenCode v2 auto-discovers its background daemon via `~/.local/state/opencode/service.json`.
+      -- If none is running, start the TUI in a snacks terminal (toggle it with `<C-.>`).
+      local term_opts = { win = { position = "right", enter = false } }
+
       ---@type opencode.Opts
       vim.g.opencode_opts = {
-        -- Your configuration, if any; goto definition on the type or field for details
+        server = {
+          start = function() require("snacks.terminal").open("opencode", term_opts) end,
+        },
       }
 
       vim.o.autoread = true -- Required for `opts.events.reload`
 
       -- Recommended/example keymaps
-      vim.keymap.set({ "n", "x" }, "<C-a>", function() require("opencode").ask("@this: ", { submit = true }) end,
-        { desc = "Ask opencode…" })
+      vim.keymap.set({ "n", "x" }, "<C-a>", function() require("opencode").prompt("@this: ") end,
+        { desc = "Prompt opencode…" })
       vim.keymap.set({ "n", "x" }, "<C-x>", function() require("opencode").select() end,
         { desc = "Execute opencode action…" })
-      vim.keymap.set({ "n", "t" }, "<C-.>", function() require("opencode").toggle() end, { desc = "Toggle opencode" })
+      vim.keymap.set({ "n", "t" }, "<C-.>", function() require("snacks.terminal").toggle("opencode", term_opts) end,
+        { desc = "Toggle opencode" })
 
-      vim.keymap.set({ "n", "x" }, "go", function() return require("opencode").operator("@this ") end,
+      -- Trailing "..." opens the range in `ask()` prefilled instead of submitting (see `:h opencode.nvim` / plugin README)
+      vim.keymap.set({ "n", "x" }, "go", function() return require("opencode").operator("@this ...") end,
         { desc = "Add range to opencode", expr = true })
-      vim.keymap.set("n", "goo", function() return require("opencode").operator("@this ") .. "_" end,
+      vim.keymap.set("n", "goo", function() return require("opencode").operator("@this ...") .. "_" end,
         { desc = "Add line to opencode", expr = true })
-
-      vim.keymap.set("n", "<S-C-u>", function() require("opencode").command("session.half.page.up") end,
-        { desc = "Scroll opencode up" })
-      vim.keymap.set("n", "<S-C-d>", function() require("opencode").command("session.half.page.down") end,
-        { desc = "Scroll opencode down" })
-
-      -- Telescope picker for opencode servers
-      vim.api.nvim_create_user_command("OCS", function()
-        require("opencode.server.discovery").locally()
-            :next(function(servers)
-              local pickers = require("telescope.pickers")
-              local finders = require("telescope.finders")
-              local conf = require("telescope.config").values
-              local actions = require("telescope.actions")
-              local action_state = require("telescope.actions.state")
-
-              -- Sort servers by common prefix with cwd
-              local nvim_cwd = vim.fn.getcwd()
-              table.sort(servers, function(a, b)
-                local function common_prefix_score(path1, path2)
-                  local function split(path)
-                    local out = {}
-                    for seg in string.gmatch(path, "[^/]+") do
-                      table.insert(out, seg)
-                    end
-                    return out
-                  end
-                  local segments1 = split(path1)
-                  local segments2 = split(path2)
-                  local score = 0
-                  for i = 1, math.min(#segments1, #segments2) do
-                    if segments1[i] == segments2[i] then
-                      score = score + 1
-                    else
-                      break
-                    end
-                  end
-                  return score
-                end
-
-                local score_a = common_prefix_score(nvim_cwd, a.cwd)
-                local score_b = common_prefix_score(nvim_cwd, b.cwd)
-                if score_a == score_b then
-                  return a.cwd < b.cwd
-                end
-                return score_a > score_b
-              end)
-
-              pickers.new({}, {
-                prompt_title = "OpenCode Servers",
-                finder = finders.new_table({
-                  results = servers,
-                  entry_maker = function(server)
-                    local display = string.format("%s | %s | %s", server.title or "<No sessions>", server.cwd,
-                      server.url:match(":(%d+)$") or server.url)
-                    return {
-                      value = server,
-                      display = display,
-                      ordinal = display,
-                    }
-                  end,
-                }),
-                sorter = conf.generic_sorter({}),
-                attach_mappings = function(prompt_bufnr, map)
-                  actions.select_default:replace(function()
-                    local selection = action_state.get_selected_entry()
-                    actions.close(prompt_bufnr)
-                    if selection then
-                      selection.value:connect()
-                      vim.notify("Connected to opencode server: " .. selection.value.cwd, vim.log.levels.INFO)
-                    end
-                  end)
-                  return true
-                end,
-              }):find()
-            end)
-            :catch(function(err)
-              if err then
-                vim.notify(err, vim.log.levels.ERROR, { title = "opencode" })
-              end
-            end)
-      end, { desc = "Select opencode server with Telescope" })
 
       -- You may want these if you use the opinionated `<C-a>` and `<C-x>` keymaps above — otherwise consider `<leader>o…` (and remove terminal mode from the `toggle` keymap)
       -- vim.keymap.set("n", "+", "<C-a>", { desc = "Increment under cursor", noremap = true })
