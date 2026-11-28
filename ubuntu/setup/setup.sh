@@ -115,21 +115,20 @@ setup() {
   # if no arguments, setup everything
   if [ $# -eq 0 ];  then
     # basics
-    bash $DOTFILES_SETUP/ubuntu/zsh_setup.sh
-    bash $DOTFILES_SETUP/ubuntu/tmux_setup.sh
-    bash $DOTFILES_SETUP/ubuntu/btop_setup.sh
-    bash $DOTFILES_SETUP/ubuntu/vim_setup.sh
-    bash $DOTFILES_SETUP/ubuntu/nvim_setup.sh
-    bash $DOTFILES_SETUP/ubuntu/other_setup.sh
-    bash $DOTFILES_SETUP/ubuntu/git_setup.sh
-    bash $DOTFILES_SETUP/ubuntu/fzf_setup.sh
-    bash $DOTFILES_SETUP/ubuntu/docker_setup.sh
-    bash $DOTFILES_SETUP/ubuntu/lf_setup.sh
-    bash $DOTFILES_SETUP/ubuntu/enpass_setup.sh
-    bash $DOTFILES_SETUP/ubuntu/lazy_setup.sh
+    bash $DOTFILES_SETUP/zsh_setup.sh
+    bash $DOTFILES_SETUP/tmux_setup.sh
+    bash $DOTFILES_SETUP/btop_setup.sh
+    bash $DOTFILES_SETUP/nvim_setup.sh
+    bash $DOTFILES_SETUP/other_setup.sh
+    bash $DOTFILES_SETUP/git_setup.sh
+    bash $DOTFILES_SETUP/fzf_setup.sh
+    bash $DOTFILES_SETUP/docker_setup.sh
+    bash $DOTFILES_SETUP/lf_setup.sh
+    bash $DOTFILES_SETUP/enpass_setup.sh
+    bash $DOTFILES_SETUP/lazy_setup.sh
 
     # conglomerates
-    bash $DOTFILES_SETUP/ubuntu/web_setup.sh
+    bash $DOTFILES_SETUP/web_setup.sh
     #bash ubuntu/data_science_setup.sh
 
   # if arguments ARE passed in, only setup/install those
@@ -138,19 +137,18 @@ setup() {
     for var in "$@"
     do
       case "$var" in
-        zsh) bash $DOTFILES_SETUP/ubuntu/zsh_setup.sh;;
-        tmux) bash $DOTFILES_SETUP/ubuntu/tmux_setup.sh;;
-        btop) bash $DOTFILES_SETUP/ubuntu/btop_setup.sh;;
-        vim) bash $DOTFILES_SETUP/ubuntu/vim_setup.sh;;
-        nvim) bash $DOTFILES_SETUP/ubuntu/nvim_setup.sh;;
-        other) bash $DOTFILES_SETUP/ubuntu/other_setup.sh;;
-        git) bash $DOTFILES_SETUP/mac/git_setup.sh;;
-        fzf) bash $DOTFILES_SETUP/ubuntu/fzf_setup.sh;;
-        web) bash $DOTFILES_SETUP/ubuntu/web_setup.sh ;;
-        docker) bash $DOTFILES_SETUP/ubuntu/docker_setup.sh;;
-        lf) bash $DOTFILES_SETUP/ubuntu/lf_setup.sh;;
-        enpass) bash $DOTFILES_SETUP/ubuntu/enpass_setup.sh;;
-        lazy) bash $DOTFILES_SETUP/ubuntu/lazy_setup.sh;;
+        zsh) bash $DOTFILES_SETUP/zsh_setup.sh;;
+        tmux) bash $DOTFILES_SETUP/tmux_setup.sh;;
+        btop) bash $DOTFILES_SETUP/btop_setup.sh;;
+        nvim) bash $DOTFILES_SETUP/nvim_setup.sh;;
+        other) bash $DOTFILES_SETUP/other_setup.sh;;
+        git) bash $DOTFILES_SETUP/git_setup.sh;;
+        fzf) bash $DOTFILES_SETUP/fzf_setup.sh;;
+        web) bash $DOTFILES_SETUP/web_setup.sh ;;
+        docker) bash $DOTFILES_SETUP/docker_setup.sh;;
+        lf) bash $DOTFILES_SETUP/lf_setup.sh;;
+        enpass) bash $DOTFILES_SETUP/enpass_setup.sh;;
+        lazy) bash $DOTFILES_SETUP/lazy_setup.sh;;
         # data_science) bash ubuntu/data_science_setup.sh ;;
 
         *) echo "Unrecognized software: $var" ;;
