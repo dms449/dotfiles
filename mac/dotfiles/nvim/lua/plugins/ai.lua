@@ -160,6 +160,19 @@ return {
         return ok and vim.v.shell_error == 0
       end
 
+      ---Move tmux focus to the opencode pane so typing continues in its prompt.
+      ---@param pane string
+      local function tmux_focus(pane)
+        -- switch-client handles the pane living in another window/session; select-pane ensures
+        -- that exact pane is active once we're in its window
+        vim.fn.system({ "tmux", "switch-client", "-t", pane })
+        vim.fn.system({ "tmux", "select-pane", "-t", pane })
+      end
+
+      ---Whether the append operator should jump tmux focus to the opencode pane.
+      ---Set per-invocation by the `go`/`goo`/`gO` mapping functions below.
+      _G.opencode_append_focus = true
+
       function _G.opencode_append_operator(kind) ---@param kind "char" | "line" | "block"
         local start_pos = vim.api.nvim_buf_get_mark(0, "[")
         local end_pos = vim.api.nvim_buf_get_mark(0, "]")
@@ -186,7 +199,10 @@ return {
         end
 
         local pane = find_opencode_pane()
-        if pane and tmux_append(pane, text) then return end
+        if pane and tmux_append(pane, text) then
+          if _G.opencode_append_focus then tmux_focus(pane) end
+          return
+        end
 
         -- No opencode TUI pane found: open the range in the plugin's prefilled `ask()` input instead
         require("opencode.server.discovery")
@@ -200,14 +216,19 @@ return {
           end)
       end
 
-      local function append_operator()
+      local function append_operator(focus)
+        _G.opencode_append_focus = focus
         vim.o.operatorfunc = "v:lua.opencode_append_operator"
         return "g@"
       end
 
-      vim.keymap.set({ "n", "x" }, "go", append_operator, { desc = "Add range to opencode", expr = true })
-      vim.keymap.set("n", "goo", function() return append_operator() .. "_" end,
-        { desc = "Add line to opencode", expr = true })
+      vim.keymap.set({ "n", "x" }, "go", function() return append_operator(true) end,
+        { desc = "Add range to opencode (focus opencode)", expr = true })
+      vim.keymap.set("n", "goo", function() return append_operator(true) .. "_" end,
+        { desc = "Add line to opencode (focus opencode)", expr = true })
+      -- Stack more ranges without leaving Neovim
+      vim.keymap.set({ "n", "x" }, "gO", function() return append_operator(false) end,
+        { desc = "Add range to opencode (stay in nvim)", expr = true })
 
       -- You may want these if you use the opinionated `<C-a>` and `<C-x>` keymaps above — otherwise consider `<leader>o…` (and remove terminal mode from the `toggle` keymap)
       -- vim.keymap.set("n", "+", "<C-a>", { desc = "Increment under cursor", noremap = true })
