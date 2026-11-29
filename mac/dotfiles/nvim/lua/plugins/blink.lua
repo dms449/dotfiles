@@ -6,7 +6,7 @@ return {
   opts = {
     keymap = {
       preset = 'none',
-      -- ['<Tab>'] = { 'select_and_accept' },
+      ['<Tab>'] = { 'select_and_accept' },
       ['<Up>'] = { 'select_prev', 'fallback' },
       ['<Down>'] = { 'select_next', 'fallback' },
       ['<C-p>'] = { 'select_prev', 'fallback_to_mappings' },

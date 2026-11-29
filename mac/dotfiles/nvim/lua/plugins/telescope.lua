@@ -12,7 +12,7 @@ return {
       vim.keymap.set('n', '<leader>ff', function() require('telescope.builtin').live_grep({ hidden = true }) end)
       vim.keymap.set('n', '<leader>fw', require('telescope.builtin').grep_string)
       vim.keymap.set('n', '<leader>p', function() require('telescope.builtin').find_files({ hidden = true }) end)
-      vim.keymap.set('n', '<leader>o', require('telescope.builtin').git_files)
+      --vim.keymap.set('n', '<leader>o', require('telescope.builtin').git_files)
       vim.keymap.set('n', '<leader>fg', require('telescope.builtin').git_status)
       vim.keymap.set('n', '<leader>en', function()
         require('telescope.builtin').find_files {
