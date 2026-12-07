@@ -119,7 +119,7 @@ export XDG_CONFIG_HOME="$HOME/.config"
 export PATH="$HOME/.local/bin:$PATH"
 
 # opencode
-export PATH=/Users/dstevenson/.opencode/bin:$PATH
+export PATH="$HOME/.opencode/bin:$PATH"
 
 # initialize mise
 eval "$(mise activate zsh)"

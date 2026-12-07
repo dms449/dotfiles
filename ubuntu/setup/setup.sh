@@ -126,6 +126,7 @@ setup() {
     bash $DOTFILES_SETUP/lf_setup.sh
     bash $DOTFILES_SETUP/enpass_setup.sh
     bash $DOTFILES_SETUP/lazy_setup.sh
+    bash $DOTFILES_SETUP/opencode_setup.sh
 
     # conglomerates
     bash $DOTFILES_SETUP/web_setup.sh
@@ -149,6 +150,7 @@ setup() {
         lf) bash $DOTFILES_SETUP/lf_setup.sh;;
         enpass) bash $DOTFILES_SETUP/enpass_setup.sh;;
         lazy) bash $DOTFILES_SETUP/lazy_setup.sh;;
+        opencode) bash $DOTFILES_SETUP/opencode_setup.sh;;
         # data_science) bash ubuntu/data_science_setup.sh ;;
 
         *) echo "Unrecognized software: $var" ;;

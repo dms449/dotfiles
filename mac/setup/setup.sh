@@ -126,6 +126,7 @@ setup() {
     bash lf_setup.sh
     bash enpass_setup.sh
     bash kitty_setup.sh
+    bash opencode_setup.sh
 
     # conglomerates
     #bash ubuntu/data_science_setup.sh
@@ -147,6 +148,7 @@ setup() {
         lf) bash lf_setup.sh;;
         enpass) bash enpass_setup.sh;;
         kitty) bash kitty_setup.sh;;
+        opencode) bash opencode_setup.sh;;
         # data_science) bash ubuntu/data_science_setup.sh ;;
 
         *) echo "Unrecognized software: $var" ;;
