@@ -2,7 +2,7 @@
 alias dot='cd ~/dotfiles/'
 #alias bw='cd ~/workspace/projects/baldwin/baldwin-web'
 #alias trc='cd ~/workspace/projects/trc/TRCUtils'
-alias sam='/Volumes/Data2/workspace/samwise/monorepo.git'
+alias sam='/Volumes/Data2/workspace/samwise'
 
 # directory stuff
 alias ..="cd .."
